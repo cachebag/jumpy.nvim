@@ -20,6 +20,7 @@ local history = {}
 local HISTORY_MAX = 50
 
 local TITLE_HINT = " · Ctrl-J newline"
+local MIN_HEIGHT = 5
 local mention_ns = vim.api.nvim_create_namespace("jumpy_mentions")
 
 local function index_tagged_files(tagged_files)
@@ -184,9 +185,33 @@ local function history_next()
   apply_prompt_lines(draft)
 end
 
+-- Grow the float with its wrapped content so a long or pasted prompt stays
+-- visible instead of scrolling inside the minimum height.
+local function fit_height(win)
+  if not vim.api.nvim_win_is_valid(win) then
+    return
+  end
+  vim.api.nvim_win_call(win, function()
+    local max_height = math.max(MIN_HEIGHT, math.floor(vim.o.lines * 0.4))
+    local rows = vim.api.nvim_win_text_height(win, {}).all
+    -- A cursor line that exactly fills its last row puts the cursor on the next one.
+    local end_col = vim.fn.virtcol("$") - 1
+    if end_col > 0 and end_col % vim.api.nvim_win_get_width(win) == 0 then
+      rows = rows + 1
+    end
+    local height = math.min(math.max(rows, MIN_HEIGHT), max_height)
+    if height ~= vim.api.nvim_win_get_height(win) then
+      vim.api.nvim_win_set_height(win, height)
+    end
+    if rows <= height then
+      vim.fn.winrestview({ topline = 1, skipcol = 0 })
+    end
+  end)
+end
+
 local function create_float(title, initial_lines)
   local width = math.floor(vim.o.columns * 0.6)
-  local height = 5
+  local height = MIN_HEIGHT
   local row = math.floor((vim.o.lines - height) / 2)
   local col = math.floor((vim.o.columns - width) / 2)
 
@@ -213,6 +238,14 @@ local function create_float(title, initial_lines)
   vim.wo[win].winblend = 0
   vim.wo[win].wrap = true
   vim.wo[win].linebreak = true
+
+  vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "TextChangedP" }, {
+    buffer = buf,
+    callback = function()
+      fit_height(win)
+    end,
+  })
+  fit_height(win)
   vim.cmd("startinsert")
 
   return buf, win
@@ -390,6 +423,11 @@ function M._set_submit_keymap()
 end
 
 function M._submit()
+  -- A queued submit can run after an earlier one already closed the prompt.
+  if not state.buf or not vim.api.nvim_buf_is_valid(state.buf) then
+    return
+  end
+
   local lines = vim.api.nvim_buf_get_lines(state.buf, 0, -1, false)
   local prompt_text = table.concat(lines, "\n")
 
