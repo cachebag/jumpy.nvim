@@ -423,6 +423,11 @@ function M._set_submit_keymap()
 end
 
 function M._submit()
+  -- A queued submit can run after an earlier one already closed the prompt.
+  if not state.buf or not vim.api.nvim_buf_is_valid(state.buf) then
+    return
+  end
+
   local lines = vim.api.nvim_buf_get_lines(state.buf, 0, -1, false)
   local prompt_text = table.concat(lines, "\n")
 
