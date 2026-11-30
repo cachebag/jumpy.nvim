@@ -32,7 +32,7 @@ The main difference between jumpy and other tools, like 99, are:
 
 - **inline prompt**: describe a change without leaving the buffer
 - **selection-scoped edits**: visually select a function (or any region) and prompt — the whole buffer is still sent as context so the model understands the surroundings, while it focuses on your selection
-- **multi-line prompt + history**: `<C-CR>` submits, `<CR>` adds a newline, `<Up>`/`<Down>` recall earlier prompts
+- **multi-line prompt + history**: `<CR>` submits, `<C-j>` adds a newline, `<Up>`/`<Down>` recall earlier prompts
 - **async & parallel prompts**: requests run in the background; each response lands in its own buffer (`:JumpyCancel` aborts everything in flight)
 - **multi-file prompts**: `@mention` several files in one prompt and review the cross-file hunks
 - **search/replace hunks**: the LLM returns only changed sections, not whole files
@@ -83,8 +83,8 @@ subscription user to API billing. Set `claude_code_command` if `claude` is not o
 | Keybind           | Action                                              |
 | ----------------- | --------------------------------------------------- |
 | `<leader>j`       | Open prompt                                          |
-| `<C-CR>`          | Submit prompt (insert mode); `<CR>` inserts newline |
-| `<CR>`            | Submit prompt (normal mode)                          |
+| `<CR>`            | Submit prompt                                        |
+| `<C-j>`           | Insert newline in prompt (insert mode)               |
 | `<Up>` / `<Down>` | Cycle prompt history (session)                      |
 | `]h` / `[h`       | Next / previous hunk                                 |
 | `<leader>a`       | Accept hunk                                          |
