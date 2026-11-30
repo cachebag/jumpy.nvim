@@ -211,6 +211,8 @@ local function create_float(title, initial_lines)
   })
 
   vim.wo[win].winblend = 0
+  vim.wo[win].wrap = true
+  vim.wo[win].linebreak = true
   vim.cmd("startinsert")
 
   return buf, win
