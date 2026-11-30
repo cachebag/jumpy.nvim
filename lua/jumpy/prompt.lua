@@ -19,7 +19,7 @@ local state = {
 local history = {}
 local HISTORY_MAX = 50
 
-local TITLE_HINT = " · Ctrl-CR submit"
+local TITLE_HINT = " · Ctrl-J newline"
 local mention_ns = vim.api.nvim_create_namespace("jumpy_mentions")
 
 local function index_tagged_files(tagged_files)
@@ -211,6 +211,8 @@ local function create_float(title, initial_lines)
   })
 
   vim.wo[win].winblend = 0
+  vim.wo[win].wrap = true
+  vim.wo[win].linebreak = true
   vim.cmd("startinsert")
 
   return buf, win
@@ -344,17 +346,17 @@ function M.reprompt()
 end
 
 function M._set_submit_keymap()
-  -- Enter inserts a newline; Ctrl-CR submits. Completion menu still confirms with Enter.
+  -- Terminals without extended key reporting send <C-CR> as a plain <CR>, so
+  -- submit lives on <CR> and the newline on <C-j>, which every terminal encodes.
   vim.keymap.set("i", "<CR>", function()
     if vim.fn.pumvisible() == 1 then
       return "<C-y>"
     end
-    return "<CR>"
+    vim.schedule(M._submit)
+    return ""
   end, { buffer = state.buf, silent = true, expr = true })
 
-  vim.keymap.set("i", "<C-CR>", function()
-    vim.schedule(M._submit)
-  end, { buffer = state.buf, silent = true })
+  vim.keymap.set("i", "<C-j>", "<CR>", { buffer = state.buf, silent = true })
 
   vim.keymap.set("n", "<CR>", function()
     M._submit()
